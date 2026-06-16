@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>첫 데이트 코디 챌린지 - 오늘의 데이트룩</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #fce7f3 0%, #fff1f2 50%, #fdf2f8 100%);
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .serif-title {
+            font-family: 'Playfair Display', serif;
+        }
+        /* Custom scrollbar for fashion items */
+        .fashion-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .fashion-scroll::-webkit-scrollbar-track {
+            background: #fdf2f8;
+            border-radius: 10px;
+        }
+        .fashion-scroll::-webkit-scrollbar-thumb {
+            background: #f472b6;
+            border-radius: 10px;
+        }
+        /* Falling Hearts Animation */
+        @keyframes fall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(600px) rotate(360deg); opacity: 0; }
+        }
+        .heart-particle {
+            position: absolute;
+            animation: fall 3s linear infinite;
+            pointer-events: none;
+            z-index: 100;
+        }
+        /* Pulse for target drop area */
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(244, 114, 182, 0.4); }
+            50% { border-color: rgba(244, 114, 182, 1); }
+        }
+        .active-dropzone {
+            animation: pulse-border 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 md:p-4">
+
+    <!-- Game Sound & Music Synth Helper -->
+    <script>
+        let audioCtx = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playTone(freq, type, duration, vol = 0.1) {
+            if (isMuted) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio play failed");
+            }
+        }
+
+        function playSFX(action) {
+            if (action === 'click') {
+                playTone(480, 'sine', 0.1, 0.15);
+            } else if (action === 'equip') {
+                playTone(600, 'sine', 0.08, 0.2);
+                setTimeout(() => playTone(900, 'sine', 0.12, 0.15), 60);
+            } else if (action === 'unequip') {
+                playTone(400, 'triangle', 0.1, 0.15);
+                setTimeout(() => playTone(300, 'triangle', 0.1, 0.15), 50);
+            } else if (action === 'win') {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    setTimeout(() => playTone(freq, 'sine', 0.25, 0.15), idx * 100);
+                });
+            } else if (action === 'fail') {
+                playTone(220, 'sawtooth', 0.3, 0.2);
+                setTimeout(() => playTone(180, 'sawtooth', 0.4, 0.2), 150);
+            } else if (action === 'roulette') {
+                playTone(800, 'triangle', 0.05, 0.08);
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const icon = document.getElementById('musicIcon');
+            if (isMuted) {
+                icon.className = "fa-solid fa-volume-xmark text-slate-400";
+            } else {
+                icon.className = "fa-solid fa-volume-high text-pink-500";
+                playSFX('click');
+            }
+        }
+    </script>
+
+    <!-- Main Game Container -->
+    <div class="w-full max-w-5xl bg-white/90 backdrop-blur-md rounded-[32px] shadow-2xl border-4 border-pink-100 overflow-hidden relative flex flex-col md:h-[680px]">
+        
+        <!-- Top Navigation / Music / Brand Header -->
+        <div class="p-4 px-6 border-b border-pink-50 flex justify-between items-center bg-pink-50/30 z-20">
+            <div class="flex items-center gap-2">
+                <span class="text-xs bg-pink-100 text-pink-600 px-2.5 py-1 rounded-full font-bold tracking-widest uppercase">RESCENE vibe</span>
+                <span id="currentPhaseLabel" class="text-xs text-slate-400 font-semibold hidden md:inline">| 오늘의 데이트룩 코디 프로젝트</span>
+            </div>
+            <!-- Settings & Sound -->
+            <div class="flex items-center gap-3">
+                <button onclick="toggleMute()" class="w-9 h-9 bg-white hover:bg-pink-50 rounded-full border border-pink-100 flex items-center justify-center transition-all active:scale-90 shadow-sm">
+                    <i id="musicIcon" class="fa-solid fa-volume-high text-pink-500"></i>
+                </button>
+                <div class="bg-pink-100 text-pink-700 font-bold px-3 py-1 rounded-full text-xs flex items-center gap-1">
+                    <span class="animate-bounce">💖</span> 데이트 챌린지
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= [화면 1] 메인 인트로 화면 ================= -->
+        <div id="screenIntro" class="flex-grow flex flex-col items-center justify-center p-6 text-center relative overflow-hidden h-[580px]">
+            <!-- Decorative soft blobs -->
+            <div class="absolute -top-10 -left-10 w-44 h-44 rounded-full bg-pink-100/50 blur-xl"></div>
+            <div class="absolute -bottom-10 -right-10 w-52 h-52 rounded-full bg-rose-100/60 blur-xl"></div>
+            
+            <p class="text-pink-600 font-black tracking-widest text-sm md:text-base mb-2 uppercase">RESCENE Styling Challenge</p>
+            <h1 class="text-4xl md:text-6xl font-black text-slate-800 leading-tight mb-4">
+                첫 데이트 <br class="md:hidden">
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-400">코디 챌린지</span>
+            </h1>
+            <p class="text-sm md:text-base text-slate-500 max-w-md mb-8 leading-relaxed">
+                성수동 감성 골목길에서 기다리고 있는 그 사람과의 첫 설렘. <br>
+                당신만의 청순 러블리한 '리센느룩' 스타일링으로 데이트를 로맨틱하게 성공시켜보세요!
+            </p>
+
+            <div class="space-y-4 w-full max-w-xs">
+                <button onclick="changeScreen('location')" class="w-full py-4 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-black rounded-2xl shadow-lg shadow-pink-200 hover:from-pink-500 hover:to-rose-500 hover:scale-[1.02] active:scale-95 transition-all text-lg tracking-wider">
+                    코디 시작하기 <i class="fa-solid fa-heart ml-1 animate-pulse"></i>
+                </button>
+                <div class="flex justify-center gap-6 text-slate-400 text-xs">
+                    <span><i class="fa-solid fa-check text-pink-400"></i> 드래그 앤 드롭 코디</span>
+                    <span>|</span>
+                    <span><i class="fa-solid fa-star text-pink-400"></i> 멀티 엔딩 시스템</span>
+                </div>
+            </div>
+
+            <!-- Seongsu Cafe Street Backdrop Graphic -->
+            <div class="mt-8 opacity-25 flex justify-center gap-2 pointer-events-none">
+                <span class="text-4xl">☕</span><span class="text-4xl">🌳</span><span class="text-4xl">🍰</span><span class="text-4xl">📸</span>
+            </div>
+        </div>
+
+        <!-- ================= [화면 2] 데이트 장소 매칭 화면 ================= -->
+        <div id="screenLocation" class="hidden flex-grow flex flex-col items-center justify-center p-6 text-center h-[580px]">
+            <h2 class="text-xl md:text-3xl font-bold text-slate-800 mb-2">오늘 만날 데이트 장소는?</h2>
+            <p class="text-xs md:text-sm text-slate-500 mb-8">성수동 핫플레이스 중 무작위 장소로 향하는 매칭 룰렛이 돌아갑니다!</p>
+
+            <!-- Location Matching Card -->
+            <div id="locationCard" class="w-72 md:w-80 bg-white border-2 border-dashed border-pink-200 rounded-3xl p-6 shadow-md transition-all duration-300 transform scale-100 hover:rotate-1 mb-8 relative">
+                <!-- Roulette Spinning Visual -->
+                <div id="locationSpinner" class="h-44 flex flex-col items-center justify-center bg-pink-50/50 rounded-2xl mb-4 text-center overflow-hidden">
+                    <span id="locationEmoji" class="text-6xl mb-2 animate-bounce">❓</span>
+                    <h3 id="locationTitle" class="font-black text-slate-700 text-lg">매칭 중...</h3>
+                    <p id="locationTargetTxt" class="text-xs text-pink-500 mt-1 font-semibold">완벽한 코디 가이드 대기</p>
+                </div>
+                <!-- Location description text box -->
+                <p id="locationDesc" class="text-xs text-slate-400 text-center leading-relaxed h-12 flex items-center justify-center px-2">
+                    어떤 장소가 매칭되느냐에 따라 뽀너스 보정 스코어 항목이 달라집니다!
+                </p>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="w-full max-w-xs">
+                <button id="spinBtn" onclick="spinLocation()" class="w-full py-3.5 bg-pink-500 text-white font-black rounded-2xl shadow-md shadow-pink-100 hover:bg-pink-600 active:scale-95 transition-all tracking-wider text-base">
+                    장소 랜덤 매칭 <i class="fa-solid fa-arrows-spin ml-1"></i>
+                </button>
+                <button id="nextDressingBtn" onclick="changeScreen('studio')" class="w-full py-3.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-black rounded-2xl shadow-md hover:from-pink-500 hover:to-rose-500 active:scale-95 transition-all tracking-wider text-base hidden">
+                    코디 드레스룸 입장 <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= [화면 3] 메인 코디 드레스룸 화면 ================= -->
+        <div id="screenStudio" class="hidden flex-grow flex flex-col md:flex-row h-full">
+            
+            <!-- LEFT: Avatar Customizing Zone -->
+            <div id="avatarZone" class="w-full md:w-1/2 p-4 flex flex-col items-center justify-between border-b md:border-b-0 md:border-r border-pink-50 bg-gradient-to-b from-white to-pink-50/20 relative">
+                
+                <!-- Target Mission Bar -->
+                <div class="w-full bg-white/80 border border-pink-100 rounded-2xl p-3 flex items-center justify-between shadow-sm z-10">
+                    <div class="flex items-center gap-2">
+                        <span id="studioLocationEmoji" class="text-2xl">☕</span>
+                        <div>
+                            <h4 id="studioLocationTitle" class="font-bold text-slate-800 text-xs">장소 이름</h4>
+                            <p id="studioLocationTarget" class="text-[10px] text-pink-500 font-semibold">선호 무드 정보</p>
+                        </div>
+                    </div>
+                    <!-- Custom Reset Item Button -->
+                    <button onclick="clearAllEquipped()" class="text-[10px] font-bold text-slate-400 hover:text-pink-600 px-2 py-1 rounded-md border border-slate-200 hover:border-pink-200 transition-all">
+                        <i class="fa-solid fa-rotate-right mr-1"></i>초기화
+                    </button>
+                </div>
+
+                <!-- AVATAR CANVAS AREA -->
+                <!-- Supports both HTML5 Drag-and-Drop and Click-to-Equip actions -->
+                <div id="avatarFrame" 
+                     class="w-full flex-grow relative flex items-center justify-center my-2 max-h-[360px] md:max-h-full"
+                     ondragover="allowDrop(event)"
+                     ondragenter="highlightDropzone(true)"
+                     ondragleave="highlightDropzone(false)"
+                     ondrop="handleDrop(event)">
+                    
+                    <!-- Dynamic Layered SVG Avatar Base & Clothes Styling -->
+                    <div class="relative w-64 h-80 flex items-center justify-center">
+                        
+                        <!-- 1. BACK HAIR -->
+                        <div id="layer_back_hair" class="absolute inset-0 z-0 flex items-center justify-center"></div>
+
+                        <!-- 2. BASE SKIN (K-FASHION MUSE BODY) -->
+                        <div id="layer_body" class="absolute inset-0 z-10 flex items-center justify-center">
+                            <!-- Premium Minimalistic K-Fashion Muse Body SVG Vector -->
+                            <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Skin gradients -->
+                                <defs>
+                                    <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#fff5f0"/>
+                                        <stop offset="100%" stop-color="#ffe1d5"/>
+                                    </linearGradient>
+                                </defs>
+                                <!-- Head & Face shape -->
+                                <circle cx="100" cy="55" r="22" fill="url(#skinGrad)" />
+                                <!-- Elegant neck -->
+                                <rect x="96" y="70" width="8" height="15" fill="url(#skinGrad)" />
+                                <!-- Slender body proportions -->
+                                <path d="M82,82 L118,82 L110,140 L90,140 Z" fill="url(#skinGrad)" />
+                                <!-- Elegant legs -->
+                                <rect x="89" y="140" width="8" height="110" fill="url(#skinGrad)" rx="3" />
+                                <rect x="103" y="140" width="8" height="110" fill="url(#skinGrad)" rx="3" />
+                                <!-- Arms -->
+                                <path d="M82,82 Q74,115 80,145" stroke="url(#skinGrad)" stroke-width="6" stroke-linecap="round" fill="none" />
+                                <path d="M118,82 Q126,115 120,145" stroke="url(#skinGrad)" stroke-width="6" stroke-linecap="round" fill="none" />
+                            </svg>
+                        </div>
+
+                        <!-- 3. MAKEUP (Eyes, Lips, blush) -->
+                        <div id="layer_makeup" class="absolute inset-0 z-20 flex items-center justify-center"></div>
+
+                        <!-- 4. TOPS -->
+                        <div id="layer_tops" class="absolute inset-0 z-30 flex items-center justify-center"></div>
+
+                        <!-- 5. BOTTOMS -->
+                        <div id="layer_bottoms" class="absolute inset-0 z-30 flex items-center justify-center"></div>
+
+                        <!-- 6. DRESS -->
+                        <div id="layer_dress" class="absolute inset-0 z-30 flex items-center justify-center"></div>
+
+                        <!-- 7. OUTERS -->
+                        <div id="layer_outers" class="absolute inset-0 z-40 flex items-center justify-center"></div>
+
+                        <!-- 8. FRONT HAIR -->
+                        <div id="layer_front_hair" class="absolute inset-0 z-45 flex items-center justify-center"></div>
+
+                        <!-- 9. SHOES -->
+                        <div id="layer_shoes" class="absolute inset-0 z-50 flex items-center justify-center"></div>
+
+                        <!-- 10. ACCESSORIES -->
+                        <div id="layer_accessories" class="absolute inset-0 z-50 flex items-center justify-center"></div>
+
+                        <!-- 11. BAG -->
+                        <div id="layer_bag" class="absolute inset-0 z-50 flex items-center justify-center"></div>
+
+                    </div>
+
+                    <!-- Drop Guide Visual Hints -->
+                    <div id="dropzoneBorder" class="absolute inset-4 border-2 border-dashed border-transparent rounded-[24px] pointer-events-none transition-all duration-300 z-50 flex items-center justify-center">
+                        <span class="text-xs text-pink-400 font-bold bg-white/90 shadow px-3 py-1.5 rounded-full opacity-0 transition-opacity duration-300" id="dropzoneLabel">여기에 드롭하여 옷 입히기!</span>
+                    </div>
+
+                </div>
+
+                <!-- Finish Dressing Trigger button -->
+                <div class="w-full z-10">
+                    <button onclick="calculateStylingScore()" class="w-full py-3.5 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white font-black rounded-2xl shadow-md hover:scale-[1.01] active:scale-95 transition-all tracking-wider text-sm md:text-base">
+                        코디 완료! 데이트 나가기 <i class="fa-solid fa-heart mr-1 animate-pulse"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- RIGHT: Closet Category Selection and Item Grid -->
+            <div id="closetZone" class="w-full md:w-1/2 p-4 flex flex-col justify-between h-full bg-white">
+                
+                <!-- Category Tabs Selector -->
+                <div class="flex gap-1 overflow-x-auto pb-2 border-b border-pink-50 fashion-scroll">
+                    <button onclick="switchCategory('hair')" class="category-tab active px-3.5 py-1.5 text-xs font-black rounded-full shrink-0 transition-all bg-pink-100 text-pink-600 border border-pink-200">헤어</button>
+                    <button onclick="switchCategory('makeup')" class="category-tab px-3.5 py-1.5 text-xs font-black rounded-full shrink-0 transition-all text-slate-500 bg-slate-50 border border-slate-100">메이크업</button>
+                    <button onclick="switchCategory('tops')" class="category-tab px-3.5 py-1.5 text-xs font-black rounded-full shrink-0 transition-all text-slate-500 bg-slate-50 border border-slate-100">상의</button>
+                    <button onclick="switchCategory('bottoms')" class="category-tab px-3.5 py-1.5 text-xs font-black rounded-full shrink-0 transition-all text-slate-500 bg-slate-50 border border-slate-100">하의</button>
+                    <button onclick="switchCategory('dress')" class="category-tab px-3.5 py-1.5 text-xs font-black rounded-full shrink-0 transition-all text-slate-500 bg-slate-50 border border-slate-100">원피스</button>
+                    <button onclick="switchCategory('outers')" class="category-tab px-3.5 py-1.5 text-xs font-black rounded-full shrink-0 transition-all text-slate-500 bg-slate-50 border border-slate-100">아우터</button>
+                    <button onclick="switchCategory('shoes')" class="category-tab px-3.5 py-1.5 text-xs font-black rounded-full shrink-0 transition-all text-slate-500 bg-slate-50 border border-slate-100">신발</button>
+                    <button onclick="switchCategory('bag')" class="category-tab px-3.5 py-1.5 text-xs font-black rounded-full shrink-0 transition-all text-slate-500 bg-slate-50 border border-slate-100">가방</button>
+                    <button onclick="switchCategory('accessories')" class="category-tab px-3.5 py-1.5 text-xs font-black rounded-full shrink-0 transition-all text-slate-500 bg-slate-50 border border-slate-100">액세서리</button>
+                </div>
+
+                <!-- Items Grid Display -->
+                <div class="flex-grow my-4 overflow-y-auto max-h-[180px] md:max-h-[380px] pr-1 fashion-scroll">
+                    <div id="itemsGrid" class="grid grid-cols-2 gap-3">
+                        <!-- Dynamic item cards go here -->
+                    </div>
+                </div>
+
+                <!-- Action Helpful Guide -->
+                <div class="bg-pink-50/50 rounded-2xl p-3 border border-pink-100/50 text-[11px] text-pink-700/80 flex items-center gap-2">
+                    <span class="text-base">💡</span>
+                    <p class="leading-tight font-medium">아이템을 아바타로 <strong>드래그</strong>하거나, 간단히 카드를 <strong>클릭(터치)</strong>해도 코디가 즉시 적용됩니다!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= [화면 4] 데이트 최종 스코어 & 등급 화면 ================= -->
+        <div id="screenResult" class="hidden flex-grow flex flex-col items-center justify-center p-6 text-center relative overflow-y-auto h-[580px] fashion-scroll">
+            
+            <div id="heartsRainEffect" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+            <h2 class="text-sm md:text-base text-pink-500 font-bold tracking-widest uppercase mb-1">챌린지 최종 결과 리포트</h2>
+            <h1 class="text-2xl md:text-4xl font-black text-slate-800 mb-6">첫 데이트는 어떻게 되었을까?</h1>
+
+            <!-- Evaluation Box -->
+            <div class="w-full max-w-lg bg-white border border-pink-100 rounded-3xl p-6 shadow-xl mb-6 flex flex-col md:flex-row items-center gap-6 relative z-20">
+                
+                <!-- Left Block: Large Grade Ring -->
+                <div class="relative w-32 h-32 md:w-40 md:h-40 shrink-0 flex items-center justify-center rounded-full bg-gradient-to-tr from-pink-50 to-rose-50 border-4 border-pink-100 shadow-inner">
+                    <div class="text-center">
+                        <span id="resultGradeText" class="text-6xl md:text-7xl font-black text-pink-600 serif-title">S</span>
+                        <p class="text-[10px] md:text-xs text-slate-400 font-black tracking-widest mt-0.5">GRADE</p>
+                    </div>
+                </div>
+
+                <!-- Right Block: Dynamic Metrics Breakdown -->
+                <div class="flex-grow w-full text-left space-y-2">
+                    <div class="flex justify-between items-center text-xs font-bold text-slate-700 mb-2">
+                        <span>최종 코디 스코어:</span>
+                        <span id="resultScoreText" class="text-pink-600 text-lg font-black">95 점</span>
+                    </div>
+
+                    <!-- Metrics bar charts -->
+                    <div class="space-y-1 text-[10px]">
+                        <div class="flex justify-between text-slate-500"><span>Lovely (러블리)</span><span id="lbl_lovely">90</span></div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                            <div id="bar_lovely" class="bg-pink-400 h-full w-[90%] transition-all duration-700"></div>
+                        </div>
+                        <div class="flex justify-between text-slate-500"><span>Pure (청순함)</span><span id="lbl_pure">85</span></div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                            <div id="bar_pure" class="bg-rose-300 h-full w-[85%] transition-all duration-700"></div>
+                        </div>
+                        <div class="flex justify-between text-slate-500"><span>Trendy (트렌디)</span><span id="lbl_trendy">95</span></div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                            <div id="bar_trendy" class="bg-indigo-300 h-full w-[95%] transition-all duration-700"></div>
+                        </div>
+                    </div>
+
+                    <!-- Partner message block -->
+                    <div class="bg-pink-50/50 rounded-2xl p-3 border border-pink-100/30 mt-3">
+                        <span class="text-xs font-black text-pink-600 mb-1 block">💌 상대방의 메세지</span>
+                        <p id="resultComment" class="text-[11px] text-slate-600 leading-relaxed font-medium">
+                            "청순한 무드가 돋보이는 완벽한 데이트룩이에요!"
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Action panel -->
+            <div class="flex gap-4 w-full max-w-sm relative z-20">
+                <button onclick="saveAndShare()" class="flex-1 py-3 bg-pink-100 text-pink-600 font-bold rounded-2xl border border-pink-200 hover:bg-pink-200 transition-all active:scale-95 text-xs flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> 코디 저장/공유
+                </button>
+                <button onclick="resetGame()" class="flex-1 py-3 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white font-bold rounded-2xl shadow-md transition-all active:scale-95 text-xs flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-left"></i> 다시 코디하기
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Game Configuration & Database & Logic -->
+    <script>
+        // --- 1. Locations Database ---
+        const locations = {
+            cafe: {
+                id: 'cafe',
+                name: '성수동 한적한 테라스 카페',
+                emoji: '☕',
+                desc: '감성적인 무드를 풍기는 유럽풍 야외 카페. 트렌디하면서도 편안하고 사랑스러운 분위기의 스타일을 선호합니다.',
+                lovelyWeight: 0.35,
+                pureWeight: 0.15,
+                trendyWeight: 0.50,
+                preferredSeason: 'Spring',
+                bonusResceneSet: 't_ribbon',
+                tip: 'Trendy & Lovely 선호'
+            },
+            picnic: {
+                id: 'picnic',
+                name: '가을바람 부는 한강 뚝섬유원지',
+                emoji: '🌳',
+                desc: '풀밭에 돗자리를 깔고 가볍게 쉴 수 있는 자연 공간. 편안하게 매칭하면서도 청순한 무드의 발레코어 캐주얼을 기대합니다.',
+                lovelyWeight: 0.20,
+                pureWeight: 0.60,
+                trendyWeight: 0.20,
+                preferredSeason: 'Autumn',
+                bonusResceneSet: 'b_pleated',
+                tip: 'Pure & Lovely 선호'
+            },
+            gallery: {
+                id: 'gallery',
+                name: '미니멀 성수 현대미술전시회',
+                emoji: '🎨',
+                desc: '조용하고 정갈하며 세련된 영감을 주는 성수의 아티스틱 현대 미술 공간. 지적인 청순함과 클래식한 크롭 아우터를 반겨줍니다.',
+                lovelyWeight: 0.15,
+                pureWeight: 0.40,
+                trendyWeight: 0.45,
+                preferredSeason: 'Autumn',
+                bonusResceneSet: 'o_blazer',
+                tip: 'Trendy & Pure 선호'
+            },
+            cinema: {
+                id: 'cinema',
+                name: '조명이 아늑한 독립영화 전용관',
+                emoji: '🎬',
+                desc: '어둡지만 따뜻하고 로맨틱한 공기를 자랑하는 실내 시네마룸. 한층 가까운 접촉이 생길 수 있으니 러블리한 원피스 세팅이 최적입니다.',
+                lovelyWeight: 0.50,
+                pureWeight: 0.35,
+                trendyWeight: 0.15,
+                preferredSeason: 'Summer',
+                bonusResceneSet: 'd_floral',
+                tip: 'Lovely & Pure 선호'
+            }
+        };
+
+        // --- 2. Fashion Items Database & Visual SVG definitions ---
+        // To maintain highly detailed visual customization, we construct specific inline SVG graphics for each garment layer.
+        const items = {
+            hair: [
+                {
+                    id: 'h_long',
+                    name: '클래식 긴 생머리',
+                    lovely: 5, pure: 10, trendy: 5,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Front bangs & Side hair framing face -->
+                            <path d="M78,50 C85,30 115,30 122,50 C125,58 122,66 122,72 L120,80 Q100,55 80,80 L78,72 Z" fill="#2d1a10" />
+                            <path d="M78,60 C78,80 82,100 82,120" stroke="#2d1a10" stroke-width="4" stroke-linecap="round" fill="none"/>
+                            <path d="M122,60 C122,80 118,100 118,120" stroke="#2d1a10" stroke-width="4" stroke-linecap="round" fill="none"/>
+                        </svg>
+                    `,
+                    svgBack: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Elegant straight long flow reaching down back -->
+                            <path d="M76,45 C76,100 70,160 72,210 C74,230 126,230 128,210 C130,160 124,100 124,45 Z" fill="#2d1a10" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'h_wave',
+                    name: '물결 로맨틱 웨이브',
+                    lovely: 10, pure: 4, trendy: 8,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Side waves -->
+                            <path d="M78,48 Q100,28 122,48 C128,60 124,70 126,85 Q115,75 100,85 Q85,75 74,85 C76,70 72,60 78,48 Z" fill="#8d5b4c" />
+                            <path d="M75,75 Q68,95 76,115 Q82,130 74,150" stroke="#8d5b4c" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M125,75 Q132,95 124,115 Q118,130 126,150" stroke="#8d5b4c" stroke-width="6" stroke-linecap="round" fill="none" />
+                        </svg>
+                    `,
+                    svgBack: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Voluminous romantic curls -->
+                            <path d="M75,45 C65,70 60,110 62,145 Q55,175 65,200 Q75,225 100,225 Q125,225 135,200 Q145,175 138,145 C140,110 135,70 125,45 Z" fill="#8d5b4c" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'h_bob',
+                    name: '시크 레이어드 태슬컷',
+                    lovely: 4, pure: 7, trendy: 10,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Clean structural layered cut bangs -->
+                            <path d="M77,50 C85,28 115,28 123,50 C128,65 125,75 125,95 Q100,75 75,95 C75,75 72,65 77,50 Z" fill="#111111" />
+                            <path d="M75,85 L73,105" stroke="#111111" stroke-width="5" stroke-linecap="round" fill="none"/>
+                            <path d="M125,85 L127,105" stroke="#111111" stroke-width="5" stroke-linecap="round" fill="none"/>
+                        </svg>
+                    `,
+                    svgBack: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Tassel bob length back -->
+                            <path d="M74,48 C70,70 68,90 70,110 C80,115 120,115 130,110 C132,90 130,70 126,48 Z" fill="#111111" />
+                        </svg>
+                    `
+                }
+            ],
+            makeup: [
+                {
+                    id: 'm_natural',
+                    name: '내추럴 생기 코랄 메이크업',
+                    lovely: 7, pure: 10, trendy: 6,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Pure soft coral blush & bright natural eyes -->
+                            <!-- Blush -->
+                            <circle cx="86" cy="58" r="4" fill="#ffa07a" opacity="0.65" />
+                            <circle cx="114" cy="58" r="4" fill="#ffa07a" opacity="0.65" />
+                            <!-- Elegant soft eye outline -->
+                            <path d="M84,52 C87,49 93,49 96,52" stroke="#4a3025" stroke-width="1.8" fill="none" stroke-linecap="round" />
+                            <path d="M104,52 C107,49 113,49 116,52" stroke="#4a3025" stroke-width="1.8" fill="none" stroke-linecap="round" />
+                            <!-- Sparkle pupils -->
+                            <circle cx="90" cy="52" r="1.5" fill="#331e15" />
+                            <circle cx="110" cy="52" r="1.5" fill="#331e15" />
+                            <circle cx="90.5" cy="51.5" r="0.5" fill="#ffffff" />
+                            <circle cx="110.5" cy="51.5" r="0.5" fill="#ffffff" />
+                            <!-- Warm smiling lips -->
+                            <path d="M96,64 Q100,69 104,64" stroke="#ff7f50" stroke-width="2" fill="none" stroke-linecap="round" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'm_y2k',
+                    name: '글로우 키치 핑크 메이크업',
+                    lovely: 9, pure: 5, trendy: 10,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Glow cool pink styling -->
+                            <circle cx="85" cy="58" r="6" fill="#ff69b4" opacity="0.55" />
+                            <circle cx="115" cy="58" r="6" fill="#ff69b4" opacity="0.55" />
+                            <!-- Cool black aesthetic eyes -->
+                            <path d="M83,52 C87,48 93,48 97,52" stroke="#111111" stroke-width="2" fill="none" stroke-linecap="round" />
+                            <path d="M103,52 C107,48 113,48 117,52" stroke="#111111" stroke-width="2" fill="none" stroke-linecap="round" />
+                            <circle cx="90" cy="52" r="2" fill="#000000" />
+                            <circle cx="110" cy="52" r="2" fill="#000000" />
+                            <circle cx="91" cy="51" r="0.7" fill="#ffffff" />
+                            <circle cx="111" cy="51" r="0.7" fill="#ffffff" />
+                            <!-- Vibrant glossy sweet pink lips -->
+                            <path d="M95,64 Q100,70 105,64" stroke="#ff1493" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                        </svg>
+                    `
+                }
+            ],
+            tops: [
+                {
+                    id: 't_ribbon',
+                    name: '프렌치 리본 쉬폰 블라우스',
+                    lovely: 10, pure: 8, trendy: 7, season: 'Spring',
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Puff sleeves and bow center -->
+                            <path d="M82,82 L118,82 L112,120 L88,120 Z" fill="#fff5f5" stroke="#fecdd3" stroke-width="1.5" />
+                            <circle cx="80" cy="90" r="8" fill="#fff5f5" />
+                            <circle cx="120" cy="90" r="8" fill="#fff5f5" />
+                            <!-- Large lovely centerpiece pink bow ribbon -->
+                            <path d="M92,86 Q100,78 100,86 Q100,78 108,86 Q100,105 92,86" fill="#f43f5e" />
+                            <path d="M95,86 L91,105" stroke="#f43f5e" stroke-width="2" />
+                            <path d="M105,86 L109,105" stroke="#f43f5e" stroke-width="2" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 't_knit',
+                    name: '크롭 꽈배기 베이비 니트',
+                    lovely: 8, pure: 6, trendy: 10, season: 'Autumn',
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Trendy cream cable cropped knitwear -->
+                            <path d="M82,82 L118,82 L112,112 L88,112 Z" fill="#fafaf9" stroke="#e7e5e4" stroke-width="1.5" />
+                            <!-- Sleek tight crop knit sleeves -->
+                            <path d="M82,82 L70,115" stroke="#fafaf9" stroke-width="7" stroke-linecap="round" />
+                            <path d="M118,82 L130,115" stroke="#fafaf9" stroke-width="7" stroke-linecap="round" />
+                            <!-- Cozy texture detail -->
+                            <path d="M94,86 L94,108 M100,86 L100,108 M106,86 L106,108" stroke="#d6d3d1" stroke-width="1" stroke-dasharray="2 2" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 't_shirt',
+                    name: '내추럴 리넨 오버핏 셔츠',
+                    lovely: 4, pure: 9, trendy: 8, season: 'Summer',
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Soft breezy minimalist white linen shirt -->
+                            <path d="M80,82 L120,82 L114,124 L86,124 Z" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />
+                            <path d="M80,82 L64,108" stroke="#f8fafc" stroke-width="9" stroke-linecap="round" />
+                            <path d="M120,82 L136,108" stroke="#f8fafc" stroke-width="9" stroke-linecap="round" />
+                            <polygon points="100,88 92,80 108,80" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1" />
+                        </svg>
+                    `
+                }
+            ],
+            bottoms: [
+                {
+                    id: 'b_pleated',
+                    name: '아이보리 세라 플리츠 미니',
+                    lovely: 10, pure: 8, trendy: 8,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- High waist pleated tennis skirt Ivy Style -->
+                            <path d="M88,118 L112,118 L118,155 L82,155 Z" fill="#fafaf9" stroke="#e7e5e4" stroke-width="1" />
+                            <!-- Elegant sharp vertical pleats -->
+                            <line x1="93" y1="120" x2="88" y2="155" stroke="#e7e5e4" stroke-width="1" />
+                            <line x1="100" y1="120" x2="100" y2="155" stroke="#e7e5e4" stroke-width="1" />
+                            <line x1="107" y1="120" x2="112" y2="155" stroke="#e7e5e4" stroke-width="1" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'b_denim',
+                    name: '와이드 라이트 블루 데님',
+                    lovely: 5, pure: 7, trendy: 10,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Trendy high waist wide denim pants -->
+                            <path d="M88,118 L112,118 L115,225 L101,225 L100,135 L99,225 L85,225 Z" fill="#bae6fd" stroke="#7dd3fc" stroke-width="1" />
+                            <!-- Stitches detailing -->
+                            <path d="M100,118 L100,135" stroke="#38bdf8" stroke-width="1" stroke-dasharray="2 1" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'b_slacks',
+                    name: '클래식 그레이 핀턱 슬랙스',
+                    lovely: 4, pure: 9, trendy: 7,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Professional clean straight slacks -->
+                            <path d="M88,118 L112,118 L114,228 L102,228 L100,135 L98,228 L86,228 Z" fill="#94a3b8" stroke="#475569" stroke-width="0.8" />
+                            <!-- Elegant pressed fold line -->
+                            <line x1="93" y1="124" x2="93" y2="228" stroke="#cbd5e1" stroke-width="0.7" opacity="0.7" />
+                            <line x1="107" y1="124" x2="107" y2="228" stroke="#cbd5e1" stroke-width="0.7" opacity="0.7" />
+                        </svg>
+                    `
+                }
+            ],
+            dress: [
+                {
+                    id: 'd_floral',
+                    name: '발레코어 레이스 쉬폰 원피스',
+                    lovely: 10, pure: 10, trendy: 8, season: 'Spring',
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Beautiful Balletcore flowing pastel floral dress -->
+                            <!-- Top bodice -->
+                            <path d="M82,82 L118,82 L112,120 L88,120 Z" fill="#fff1f2" stroke="#fecdd3" stroke-width="1.5" />
+                            <!-- Straps -->
+                            <line x1="88" y1="82" x2="88" y2="72" stroke="#fda4af" stroke-width="2" />
+                            <line x1="112" y1="82" x2="112" y2="72" stroke="#fda4af" stroke-width="2" />
+                            <!-- Beautiful layered flowing gown/skirt -->
+                            <path d="M88,120 Q64,140 76,170 Q100,185 124,170 Q136,140 112,120 Z" fill="#fff1f2" stroke="#fda4af" stroke-width="1" />
+                            <!-- Soft floral pattern overlay -->
+                            <circle cx="95" cy="135" r="1.5" fill="#f43f5e" opacity="0.6" />
+                            <circle cx="105" cy="145" r="1.5" fill="#f43f5e" opacity="0.6" />
+                            <circle cx="112" cy="132" r="1.5" fill="#f43f5e" opacity="0.6" />
+                            <circle cx="85" cy="155" r="1.5" fill="#f43f5e" opacity="0.6" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'd_slip',
+                    name: '블랙 미니멀 슬립 드레스',
+                    lovely: 5, pure: 6, trendy: 10, season: 'Summer',
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Sleek, chic minimal black slip item -->
+                            <!-- Bodice -->
+                            <path d="M84,85 L116,85 L112,120 L88,120 Z" fill="#1e293b" />
+                            <!-- Fine spaghetti straps -->
+                            <line x1="88" y1="85" x2="88" y2="70" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="112" y1="85" x2="112" y2="70" stroke="#1e293b" stroke-width="1.5" />
+                            <!-- Modern sleek slip skirt -->
+                            <path d="M88,120 L112,120 L115,160 L85,160 Z" fill="#1e293b" />
+                        </svg>
+                    `
+                }
+            ],
+            outers: [
+                {
+                    id: 'o_blazer',
+                    name: '네이비 프레피 크롭 자켓',
+                    lovely: 7, pure: 8, trendy: 10, season: 'Autumn',
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- High school Lycéenne signature cropped gold-button blazer -->
+                            <path d="M82,82 L118,82 L114,115 L86,115 Z" fill="#1e3a8a" stroke="#172554" stroke-width="1.5" />
+                            <!-- Blazer sleeves -->
+                            <path d="M82,82 L70,118" stroke="#1e3a8a" stroke-width="8" stroke-linecap="round" />
+                            <path d="M118,82 L130,118" stroke="#1e3a8a" stroke-width="8" stroke-linecap="round" />
+                            <!-- Lapels -->
+                            <polygon points="82,82 92,100 86,100" fill="#172554" />
+                            <polygon points="118,82 108,100 114,100" fill="#172554" />
+                            <!-- Glowing Gold buttons detail -->
+                            <circle cx="95" cy="108" r="1.8" fill="#fbbf24" />
+                            <circle cx="105" cy="108" r="1.8" fill="#fbbf24" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'o_trench',
+                    name: '클래식 로즈 가디건 코트',
+                    lovely: 9, pure: 8, trendy: 6, season: 'Spring',
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Romantic pastel rose open cardigan draping over shoulders -->
+                            <path d="M80,82 L74,124 M120,82 L126,124" stroke="#fda4af" stroke-width="5" stroke-linecap="round" fill="none" />
+                            <path d="M80,82 Q100,85 120,82" stroke="#fda4af" stroke-width="3" stroke-linecap="round" fill="none" />
+                        </svg>
+                    `
+                }
+            ],
+            shoes: [
+                {
+                    id: 's_maryjane',
+                    name: '에나멜 메리제인 슈즈',
+                    lovely: 10, pure: 7, trendy: 8,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- White rib ankle socks with glossy black Mary Janes -->
+                            <!-- Socks -->
+                            <rect x="89" y="222" width="8" height="20" fill="#ffffff" rx="1" />
+                            <rect x="103" y="222" width="8" height="20" fill="#ffffff" rx="1" />
+                            <!-- Shoes -->
+                            <ellipse cx="93" cy="245" rx="7" ry="4" fill="#111111" />
+                            <ellipse cx="107" cy="245" rx="7" ry="4" fill="#111111" />
+                            <!-- Strap -->
+                            <line x1="89" y1="242" x2="96" y2="242" stroke="#ffffff" stroke-width="1.2" />
+                            <line x1="104" y1="242" x2="111" y2="242" stroke="#ffffff" stroke-width="1.2" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 's_sneakers',
+                    name: '미니멀 화이트 코트화',
+                    lovely: 5, pure: 10, trendy: 7,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Modern classic crisp white tennis shoes -->
+                            <rect x="88" y="238" width="10" height="10" fill="#f8fafc" rx="2" stroke="#cbd5e1" stroke-width="0.7" />
+                            <rect x="102" y="238" width="10" height="10" fill="#f8fafc" rx="2" stroke="#cbd5e1" stroke-width="0.7" />
+                            <ellipse cx="93" cy="246" rx="6" ry="3" fill="#f1f5f9" />
+                            <ellipse cx="107" cy="246" rx="6" ry="3" fill="#f1f5f9" />
+                        </svg>
+                    `
+                }
+            ],
+            bag: [
+                {
+                    id: 'ba_shoulder',
+                    name: 'Y2K 클래식 가죽 미니백',
+                    lovely: 7, pure: 6, trendy: 10,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Elegant silver chains wrapping and structured white leather handbag -->
+                            <!-- Strap -->
+                            <path d="M120,120 Q138,135 128,150" fill="none" stroke="#94a3b8" stroke-width="1.5" />
+                            <!-- Structured bag body in hand -->
+                            <rect x="120" y="145" width="16" height="12" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+                            <polygon points="120,145 128,150 136,145" fill="#f1f5f9" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'ba_pearl',
+                    name: '쉬폰 셔링 펄 핸들백',
+                    lovely: 10, pure: 8, trendy: 6,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Pink gather bag with handle string -->
+                            <path d="M118,125 Q130,110 132,145" fill="none" stroke="#fbcfe8" stroke-width="2.5" />
+                            <circle cx="132" cy="148" r="8" fill="#fbcfe8" opacity="0.9" />
+                            <circle cx="130" cy="145" r="2" fill="#fff5f5" />
+                        </svg>
+                    `
+                }
+            ],
+            accessories: [
+                {
+                    id: 'a_beret',
+                    name: '실크 리센느 레드 베레모',
+                    lovely: 9, pure: 6, trendy: 10,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Cozy romantic classic French red beret perched on hair -->
+                            <ellipse cx="100" cy="38" rx="22" ry="10" fill="#e11d48" />
+                            <!-- Small accent bow stalk -->
+                            <rect x="99" y="25" width="2" height="4" fill="#be123c" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'a_pearl',
+                    name: '은은한 2줄 레이어드 진주목걸이',
+                    lovely: 8, pure: 10, trendy: 7,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Graceful layered pearl beads resting elegantly on chest -->
+                            <path d="M92,80 Q100,90 108,80" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="1 1.5" />
+                            <path d="M90,82 Q100,95 110,82" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="1 1.5" opacity="0.85" />
+                        </svg>
+                    `
+                }
+            ]
+        };
+
+        // --- 3. Global Gameplay States ---
+        let currentScreen = 'main';
+        let matchedLocation = null;
+        let activeCategory = 'hair';
+        
+        // Active equipped storage
+        let equipped = {
+            hair: null,
+            makeup: null,
+            tops: null,
+            bottoms: null,
+            dress: null,
+            outers: null,
+            shoes: null,
+            bag: null,
+            accessories: null
+        };
+
+        // Track dragged item
+        let draggedItem = null;
+
+        // --- 4. Screen Control System ---
+        function changeScreen(screenName) {
+            playSFX('click');
+            
+            // Hide all screens
+            document.getElementById('screenIntro').classList.add('hidden');
+            document.getElementById('screenLocation').classList.add('hidden');
+            document.getElementById('screenStudio').classList.add('hidden');
+            document.getElementById('screenResult').classList.add('hidden');
+
+            // Phase labels updating
+            const phase = document.getElementById('currentPhaseLabel');
+
+            if (screenName === 'main') {
+                document.getElementById('screenIntro').classList.remove('hidden');
+                phase.innerText = '| 첫 데이트 코디 챌린지';
+            } else if (screenName === 'location') {
+                document.getElementById('screenLocation').classList.remove('hidden');
+                phase.innerText = '| PHASE 01. 데이트 장소 매칭';
+                resetLocationRoulette();
+            } else if (screenName === 'studio') {
+                document.getElementById('screenStudio').classList.remove('hidden');
+                phase.innerText = '| PHASE 02. 리센느 드레스룸 스타일링';
+                setupStudioUI();
+            } else if (screenName === 'result') {
+                document.getElementById('screenResult').classList.remove('hidden');
+                phase.innerText = '| PHASE 03. 데이트 결과 리포트';
+            }
+            currentScreen = screenName;
+        }
+
+        // --- 5. Location Roulette Spin Logic ---
+        function resetLocationRoulette() {
+            document.getElementById('locationEmoji').innerText = "❓";
+            document.getElementById('locationTitle').innerText = "매칭 대기 중...";
+            document.getElementById('locationTargetTxt').innerText = "완벽한 코디 가이드 대기";
+            document.getElementById('locationDesc').innerText = "매칭 버튼을 눌러 데이트 장소 룰렛을 작동시켜 주세요!";
+            document.getElementById('spinBtn').classList.remove('hidden');
+            document.getElementById('nextDressingBtn').classList.add('hidden');
+            matchedLocation = null;
+        }
+
+        function spinLocation() {
+            playSFX('click');
+            const spinBtn = document.getElementById('spinBtn');
+            spinBtn.disabled = true;
+            spinBtn.classList.add('opacity-50');
+
+            const locationKeys = Object.keys(locations);
+            let counter = 0;
+            const spinInterval = setInterval(() => {
+                const randomKey = locationKeys[Math.floor(Math.random() * locationKeys.length)];
+                const loc = locations[randomKey];
+                
+                document.getElementById('locationEmoji').innerText = loc.emoji;
+                document.getElementById('locationTitle').innerText = loc.name;
+                document.getElementById('locationTargetTxt').innerText = `선호: ${loc.tip}`;
+                document.getElementById('locationDesc').innerText = loc.desc;
+                
+                playSFX('roulette');
+                counter++;
+
+                if (counter > 8) {
+                    clearInterval(spinInterval);
+                    // Select final target
+                    const finalKey = locationKeys[Math.floor(Math.random() * locationKeys.length)];
+                    matchedLocation = locations[finalKey];
+
+                    // Final lock reveal update
+                    document.getElementById('locationEmoji').innerText = matchedLocation.emoji;
+                    document.getElementById('locationTitle').innerText = matchedLocation.name;
+                    document.getElementById('locationTargetTxt').innerText = `✨ ${matchedLocation.tip}`;
+                    document.getElementById('locationDesc').innerText = matchedLocation.desc;
+
+                    playSFX('win');
+                    spinBtn.classList.add('hidden');
+                    spinBtn.disabled = false;
+                    spinBtn.classList.remove('opacity-50');
+                    document.getElementById('nextDressingBtn').classList.remove('hidden');
+                }
+            }, 180);
+        }
+
+        // --- 6. Studio System & Inventory rendering ---
+        function setupStudioUI() {
+            if (!matchedLocation) {
+                // Safety fallback if player bypasses location match
+                matchedLocation = locations.cafe;
+            }
+
+            // Head targets updating
+            document.getElementById('studioLocationEmoji').innerText = matchedLocation.emoji;
+            document.getElementById('studioLocationTitle').innerText = matchedLocation.name;
+            document.getElementById('studioLocationTarget').innerText = `💡 성공 팁: ${matchedLocation.tip} & ${matchedLocation.preferredSeason} 테마`;
+
+            // Draw closet components
+            switchCategory(activeCategory);
+            renderEquippedVisuals();
+        }
+
+        function switchCategory(cat) {
+            playSFX('click');
+            activeCategory = cat;
+
+            // Manage Tab highlights classes
+            const tabs = document.querySelectorAll('.category-tab');
+            tabs.forEach(tab => {
+                if (tab.getAttribute('onclick').includes(`'${cat}'`)) {
+                    tab.classList.add('bg-pink-100', 'text-pink-600', 'border-pink-200');
+                    tab.classList.remove('text-slate-500', 'bg-slate-50', 'border-slate-100');
+                } else {
+                    tab.classList.remove('bg-pink-100', 'text-pink-600', 'border-pink-200');
+                    tab.classList.add('text-slate-500', 'bg-slate-50', 'border-slate-100');
+                }
+            });
+
+            // Display current matching items
+            const grid = document.getElementById('itemsGrid');
+            grid.innerHTML = '';
+
+            const list = items[cat] || [];
+            list.forEach(item => {
+                const isEquipped = equipped[cat] && equipped[cat].id === item.id;
+                
+                const card = document.createElement('div');
+                card.className = `bg-pink-50/20 border-2 rounded-2xl p-3 cursor-grab flex flex-col justify-between items-center text-center transition-all hover:border-pink-300 relative ${isEquipped ? 'border-pink-400 bg-pink-50/50 shadow-inner' : 'border-slate-100 bg-white'}`;
+                
+                // Allow Dragging parameters
+                card.draggable = true;
+                card.addEventListener('dragstart', (e) => handleDragStart(e, cat, item));
+                card.addEventListener('dragend', handleDragEnd);
+
+                // Fallback direct click trigger
+                card.onclick = () => {
+                    equipItem(cat, item);
+                };
+
+                // Build Card inside structure
+                card.innerHTML = `
+                    <!-- Item mini icon graphics preview -->
+                    <div class="h-14 w-14 flex items-center justify-center bg-slate-50 rounded-xl mb-1.5 overflow-hidden">
+                        <div class="scale-[2.4] origin-center mt-6">
+                            ${item.svgFront || item.svgBack}
+                        </div>
+                    </div>
+                    <!-- Details description -->
+                    <h5 class="text-[10px] font-black text-slate-800 leading-tight mb-1 truncate w-full">${item.name}</h5>
+                    <div class="flex gap-1.5 text-[9px] font-bold text-pink-500">
+                        <span>L:${item.lovely}</span>
+                        <span>P:${item.pure}</span>
+                        <span>T:${item.trendy}</span>
+                    </div>
+                    <!-- Equipped badge marker -->
+                    ${isEquipped ? '<span class="absolute top-1 right-1 text-[9px] bg-pink-500 text-white rounded-full px-1.5 py-0.5 font-bold">착용됨</span>' : ''}
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        // --- 7. HTML5 Drag-and-Drop API Handlers ---
+        function handleDragStart(e, category, item) {
+            draggedItem = { category, item };
+            e.dataTransfer.setData('text/plain', JSON.stringify({ category, itemId: item.id }));
+            
+            // Visual feedback on base studio zone
+            highlightDropzone(true);
+        }
+
+        function handleDragEnd() {
+            draggedItem = null;
+            highlightDropzone(false);
+        }
+
+        function allowDrop(e) {
+            e.preventDefault();
+        }
+
+        function highlightDropzone(active) {
+            const border = document.getElementById('dropzoneBorder');
+            const label = document.getElementById('dropzoneLabel');
+            if (active) {
+                border.classList.add('active-dropzone', 'border-pink-400');
+                label.classList.add('opacity-100');
+            } else {
+                border.classList.remove('active-dropzone', 'border-pink-400');
+                label.classList.remove('opacity-100');
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            highlightDropzone(false);
+
+            if (draggedItem) {
+                equipItem(draggedItem.category, draggedItem.item);
+            } else {
+                try {
+                    const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                    const itemCat = data.category;
+                    const itemObject = items[itemCat].find(i => i.id === data.itemId);
+                    if (itemObject) {
+                        equipItem(itemCat, itemObject);
+                    }
+                } catch (err) {
+                    console.log("Parsing dropped data failed");
+                }
+            }
+        }
+
+        // --- 8. Style Equipping Engine ---
+        function equipItem(category, item) {
+            // Business Rule: One-Piece Dresses auto-unequip Tops & Bottoms to avoid aesthetic overlap
+            if (category === 'dress') {
+                equipped.tops = null;
+                equipped.bottoms = null;
+            } else if (category === 'tops' || category === 'bottoms') {
+                equipped.dress = null;
+            }
+
+            // Check if already equipped, toggle it out
+            if (equipped[category] && equipped[category].id === item.id) {
+                equipped[category] = null;
+                playSFX('unequip');
+            } else {
+                equipped[category] = item;
+                playSFX('equip');
+            }
+
+            // Refresh cards list view & draw avatar layer
+            switchCategory(activeCategory);
+            renderEquippedVisuals();
+        }
+
+        function clearAllEquipped() {
+            playSFX('unequip');
+            Object.keys(equipped).forEach(k => {
+                equipped[k] = null;
+            });
+            switchCategory(activeCategory);
+            renderEquippedVisuals();
+        }
+
+        // Render each active garment layer to SVG on avatar model canvas
+        function renderEquippedVisuals() {
+            const layers = {
+                back_hair: document.getElementById('layer_back_hair'),
+                makeup: document.getElementById('layer_makeup'),
+                tops: document.getElementById('layer_tops'),
+                bottoms: document.getElementById('layer_bottoms'),
+                dress: document.getElementById('layer_dress'),
+                outers: document.getElementById('layer_outers'),
+                front_hair: document.getElementById('layer_front_hair'),
+                shoes: document.getElementById('layer_shoes'),
+                accessories: document.getElementById('layer_accessories'),
+                bag: document.getElementById('layer_bag')
+            };
+
+            // Reset layer contents
+            Object.keys(layers).forEach(k => {
+                layers[k].innerHTML = '';
+            });
+
+            // 1. Hair
+            if (equipped.hair) {
+                layers.back_hair.innerHTML = equipped.hair.svgBack || '';
+                layers.front_hair.innerHTML = equipped.hair.svgFront || '';
+            }
+
+            // 2. Makeup
+            if (equipped.makeup) {
+                layers.makeup.innerHTML = equipped.makeup.svgFront || '';
+            }
+
+            // 3. Tops
+            if (equipped.tops) {
+                layers.tops.innerHTML = equipped.tops.svgFront || '';
+            }
+
+            // 4. Bottoms
+            if (equipped.bottoms) {
+                layers.bottoms.innerHTML = equipped.bottoms.svgFront || '';
+            }
+
+            // 5. Dress
+            if (equipped.dress) {
+                layers.dress.innerHTML = equipped.dress.svgFront || '';
+            }
+
+            // 6. Outers
+            if (equipped.outers) {
+                layers.outers.innerHTML = equipped.outers.svgFront || '';
+            }
+
+            // 7. Shoes
+            if (equipped.shoes) {
+                layers.shoes.innerHTML = equipped.shoes.svgFront || '';
+            }
+
+            // 8. Accessories
+            if (equipped.accessories) {
+                layers.accessories.innerHTML = equipped.accessories.svgFront || '';
+            }
+
+            // 9. Bag
+            if (equipped.bag) {
+                layers.bag.innerHTML = equipped.bag.svgFront || '';
+            }
+        }
+
+        // --- 9. Final Score Calculation Logic ---
+        function calculateStylingScore() {
+            // Accumulate active parameters
+            let totalLovely = 0;
+            let totalPure = 0;
+            let totalTrendy = 0;
+            let totalDateScore = 0; // Handled directly via matching location preferences
+
+            let itemsCount = 0;
+            let selectedSeasons = [];
+
+            // Read equipped attributes
+            Object.keys(equipped).forEach(cat => {
+                const item = equipped[cat];
+                if (item) {
+                    totalLovely += item.lovely;
+                    totalPure += item.pure;
+                    totalTrendy += item.trendy;
+                    
+                    if (item.season) {
+                        selectedSeasons.push(item.season);
+                    }
+                    itemsCount++;
+                }
+            });
+
+            // If absolutely naked, apply penalty warning
+            if (itemsCount === 0) {
+                playSFX('fail');
+                showAlert("⚠️ 코디 경고", "데이트를 나가기 전에 최소한 몇 가지 옷과 헤어는 착용해주셔야 합니다!");
+                return;
+            }
+
+            // Base Average scores
+            let avgLovely = Math.round(totalLovely / itemsCount) * 10;
+            let avgPure = Math.round(totalPure / itemsCount) * 10;
+            let avgTrendy = Math.round(totalTrendy / itemsCount) * 10;
+
+            // Apply target weights from destination profiles
+            // Formula: Base score = Lovely * lw + Pure * pw + Trendy * tw
+            let lw = matchedLocation.lovelyWeight;
+            let pw = matchedLocation.pureWeight;
+            let tw = matchedLocation.trendyWeight;
+
+            let finalBase = (avgLovely * lw) + (avgPure * pw) + (avgTrendy * tw);
+
+            // --- Apply Bonusses and Deductions ---
+            let bonusScore = 0;
+            let penaltyScore = 0;
+
+            // Bonus 1: Rescene style set bonus (e.g. wearing destination's special signature recommendation)
+            let setComplete = false;
+            Object.keys(equipped).forEach(k => {
+                if (equipped[k] && equipped[k].id === matchedLocation.bonusResceneSet) {
+                    setComplete = true;
+                }
+            });
+            if (setComplete) {
+                bonusScore += 15; // Set match bonus
+            }
+
+            // Bonus 2: Color Harmony (e.g. nice match with Navy cropped Blazer & ivory pleated tennis mini)
+            if (equipped.outers && equipped.outers.id === 'o_blazer' && equipped.bottoms && equipped.bottoms.id === 'b_pleated') {
+                bonusScore += 10; 
+            }
+
+            // Bonus 3: Accessory touch bonus (Equipped pearls/hairpins together)
+            if (equipped.accessories && equipped.bag) {
+                bonusScore += 5;
+            }
+
+            // Penalty 1: Season Mismatch (e.g. wearing thick knit in high summer)
+            selectedSeasons.forEach(season => {
+                if (season !== matchedLocation.preferredSeason) {
+                    penaltyScore -= 5; // Accumulating light season mismatch
+                }
+            });
+
+            // Adjust final overall score (Bounded in range 0 - 100)
+            let finalOverallScore = Math.min(100, Math.max(10, Math.round(finalBase + bonusScore + penaltyScore)));
+
+            // Grade assignment
+            let grade = 'F';
+            let comment = '';
+
+            if (finalOverallScore >= 90) {
+                grade = 'S';
+                comment = `"${matchedLocation.emoji} ${matchedLocation.name}에서 그 사람은 당신의 완벽한 리센느룩 자태를 본 순간 심장이 멎은 듯한 표정을 지었습니다! 완벽하게 로맨틱한 첫 데이트가 완성되었습니다."`;
+                playSFX('win');
+                startHeartsRain();
+            } else if (finalOverallScore >= 80) {
+                grade = 'A';
+                comment = `"${matchedLocation.emoji} 화사하고 싱그러운 스타일링이 참 보기 좋아요! 상대방은 데이트 내내 수줍은 눈빛으로 당신을 바라보며 설레하는 대화를 주고받았습니다."`;
+                playSFX('win');
+                startHeartsRain();
+            } else if (finalOverallScore >= 70) {
+                grade = 'B';
+                comment = `"${matchedLocation.emoji} 무난하고 단정하게 잘 어울리는 조합입니다. 소소하고 잔잔한 이야기를 나누며 편안한 교감을 이어가는 데이트였습니다."`;
+                playSFX('win');
+            } else if (finalOverallScore >= 60) {
+                grade = 'C';
+                comment = `"${matchedLocation.emoji} 어딘가 약간 아쉬운 무드 조합입니다. 대화는 이어졌지만 장소에 어울리지 않는 코디로 서로 살짝 조심스러워하는 느낌이 드는군요."`;
+                playSFX('unequip');
+            } else {
+                grade = 'F';
+                comment = `"${matchedLocation.emoji} 아이고! 스타일 충돌이 심하거나 데이트 테마와 거리가 너무 멀어요. 조금 서먹서먹하고 어색한 분위기로 만남이 일찍 끝나버렸습니다."`;
+                playSFX('fail');
+            }
+
+            // Apply to score elements
+            document.getElementById('resultGradeText').innerText = grade;
+            document.getElementById('resultScoreText').innerText = `${finalOverallScore} 점`;
+            
+            document.getElementById('lbl_lovely').innerText = avgLovely;
+            document.getElementById('bar_lovely').style.width = `${avgLovely}%`;
+            
+            document.getElementById('lbl_pure').innerText = avgPure;
+            document.getElementById('bar_pure').style.width = `${avgPure}%`;
+            
+            document.getElementById('lbl_trendy').innerText = avgTrendy;
+            document.getElementById('bar_trendy').style.width = `${avgTrendy}%`;
+
+            document.getElementById('resultComment').innerText = comment;
+
+            // Shift Screen View
+            changeScreen('result');
+        }
+
+        // --- 10. Fun Extra Interactive Features ---
+        // Falling Hearts particles celebrating 데이트 성공
+        function startHeartsRain() {
+            const container = document.getElementById('heartsRainEffect');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 20; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'heart-particle text-xl md:text-2xl text-pink-500';
+                heart.innerHTML = '❤️';
+                
+                // Random position & speed offsets
+                heart.style.left = `${Math.random() * 100}%`;
+                heart.style.top = `-${Math.random() * 50}px`;
+                heart.style.animationDuration = `${2 + Math.random() * 3}s`;
+                heart.style.animationDelay = `${Math.random() * 2}s`;
+                
+                container.appendChild(heart);
+            }
+        }
+
+        // Simple mock trigger for save/share
+        function saveAndShare() {
+            playSFX('click');
+            showSharedAlert("🌟 코디 저장 완료!", "완성하신 나만의 '리센느 룩' 데이트 코디가 클립보드 및 로컬 저널에 저장되었습니다!");
+        }
+
+        function resetGame() {
+            clearAllEquipped();
+            changeScreen('main');
+        }
+
+        // Custom non-blocking sweet Alert styling
+        function showAlert(title, msg) {
+            const alertBox = document.getElementById('customAlert');
+            alertBox.innerHTML = `
+                <span class="text-lg">📢</span>
+                <div>
+                    <h5 class="font-bold text-xs">${title}</h5>
+                    <p class="text-[10px] opacity-90 mt-0.5">${msg}</p>
+                </div>
+            `;
+            alertBox.style.transform = 'translateY(0)';
+            setTimeout(() => {
+                alertBox.style.transform = 'translateY(-120%)';
+            }, 3000);
+        }
+
+        function showSharedAlert(title, msg) {
+            const alertBox = document.getElementById('customAlert');
+            alertBox.innerHTML = `
+                <span class="text-lg">✨</span>
+                <div>
+                    <h5 class="font-bold text-xs">${title}</h5>
+                    <p class="text-[10px] opacity-90 mt-0.5">${msg}</p>
+                </div>
+            `;
+            alertBox.style.transform = 'translateY(0)';
+            setTimeout(() => {
+                alertBox.style.transform = 'translateY(-120%)';
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
