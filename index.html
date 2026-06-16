@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -472,57 +473,131 @@
             hair: [
                 {
                     id: 'h_long',
-                    name: '클래식 긴 생머리',
-                    lovely: 5, pure: 10, trendy: 5,
+                    name: '클래식 사이드파트 생머리 (앞머리 없음)',
+                    lovely: 5, pure: 10, trendy: 6,
                     svgFront: `
                         <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Front bangs & Side hair framing face -->
-                            <path d="M78,50 C85,30 115,30 122,50 C125,58 122,66 122,72 L120,80 Q100,55 80,80 L78,72 Z" fill="#2d1a10" />
-                            <path d="M78,60 C78,80 82,100 82,120" stroke="#2d1a10" stroke-width="4" stroke-linecap="round" fill="none"/>
-                            <path d="M122,60 C122,80 118,100 118,120" stroke="#2d1a10" stroke-width="4" stroke-linecap="round" fill="none"/>
+                            <!-- Clean parted forehead -->
+                            <path d="M78,50 C80,32 120,32 122,50 C125,58 123,70 123,80 L121,90" fill="#2d1a10" />
+                            <!-- Side frames -->
+                            <path d="M78,52 C77,75 80,105 81,130" stroke="#2d1a10" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                            <path d="M122,52 C123,75 120,105 119,130" stroke="#2d1a10" stroke-width="4.5" stroke-linecap="round" fill="none"/>
                         </svg>
                     `,
                     svgBack: `
                         <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Elegant straight long flow reaching down back -->
-                            <path d="M76,45 C76,100 70,160 72,210 C74,230 126,230 128,210 C130,160 124,100 124,45 Z" fill="#2d1a10" />
+                            <path d="M76,42 C76,100 70,160 72,220 C74,235 126,235 128,220 C130,160 124,100 124,42 Z" fill="#2d1a10" />
                         </svg>
                     `
                 },
                 {
-                    id: 'h_wave',
-                    name: '물결 로맨틱 웨이브',
-                    lovely: 10, pure: 4, trendy: 8,
+                    id: 'h_seethrough_wave',
+                    name: '청순 시스루뱅 롱 웨이브',
+                    lovely: 9, pure: 10, trendy: 8,
                     svgFront: `
                         <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Side waves -->
-                            <path d="M78,48 Q100,28 122,48 C128,60 124,70 126,85 Q115,75 100,85 Q85,75 74,85 C76,70 72,60 78,48 Z" fill="#8d5b4c" />
-                            <path d="M75,75 Q68,95 76,115 Q82,130 74,150" stroke="#8d5b4c" stroke-width="6" stroke-linecap="round" fill="none" />
-                            <path d="M125,75 Q132,95 124,115 Q118,130 126,150" stroke="#8d5b4c" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <!-- Forehead base cap -->
+                            <path d="M77,48 Q100,28 123,48 C126,55 123,65 123,72" fill="#5c4033" />
+                            <!-- Wispy See-Through Bangs -->
+                            <path d="M92,44 Q93,51 92,51.5" stroke="#5c4033" stroke-width="2" stroke-linecap="round" fill="none" />
+                            <path d="M100,43 Q100,51.5 100,52" stroke="#5c4033" stroke-width="2" stroke-linecap="round" fill="none" />
+                            <path d="M108,44 Q107,51 108,51.5" stroke="#5c4033" stroke-width="2" stroke-linecap="round" fill="none" />
+                            <!-- Curly romantic side frames -->
+                            <path d="M75,70 Q68,90 76,110 Q82,125 74,145" stroke="#5c4033" stroke-width="5" stroke-linecap="round" fill="none" />
+                            <path d="M125,70 Q132,90 124,110 Q118,125 126,145" stroke="#5c4033" stroke-width="5" stroke-linecap="round" fill="none" />
                         </svg>
                     `,
                     svgBack: `
                         <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Voluminous romantic curls -->
-                            <path d="M75,45 C65,70 60,110 62,145 Q55,175 65,200 Q75,225 100,225 Q125,225 135,200 Q145,175 138,145 C140,110 135,70 125,45 Z" fill="#8d5b4c" />
+                            <path d="M75,44 C65,70 60,110 62,145 Q55,175 65,205 Q75,230 100,230 Q125,230 135,205 Q145,175 138,145 C140,110 135,70 125,44 Z" fill="#5c4033" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'h_fullbang_straight',
+                    name: '러블리 풀뱅 클래식 생머리',
+                    lovely: 10, pure: 8, trendy: 7,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Full thick block bangs covering the forehead completely -->
+                            <path d="M76,46 Q100,28 124,46 L124,51 Q100,50 76,51 Z" fill="#3d2314" />
+                            <!-- Hair strands reaching eyes -->
+                            <path d="M80,51 L80,52 M100,50 L100,51.5 M120,51 L120,52" stroke="#3d2314" stroke-width="1.5" />
+                            <!-- Side locks framing cheeks -->
+                            <path d="M76,46 C75,70 79,95 79,120" stroke="#3d2314" stroke-width="5" stroke-linecap="round" fill="none"/>
+                            <path d="M124,46 C125,70 121,95 121,120" stroke="#3d2314" stroke-width="5" stroke-linecap="round" fill="none"/>
+                        </svg>
+                    `,
+                    svgBack: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M75,44 C75,100 71,160 73,220 C75,235 125,235 127,220 C129,160 125,100 125,44 Z" fill="#3d2314" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'h_choppy_hush',
+                    name: '아이돌 처피뱅 허쉬컷',
+                    lovely: 8, pure: 6, trendy: 10,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Cute high short blunt bangs (처피뱅) ending around Y=44 (well above eyes) -->
+                            <path d="M77,48 Q100,28 123,48 L123,44 Q100,43 77,44 Z" fill="#1c1c1c" />
+                            <!-- Shaggy layers framing side -->
+                            <path d="M75,48 C74,70 71,90 72,105" stroke="#1c1c1c" stroke-width="4" stroke-linecap="round" />
+                            <path d="M125,48 C126,70 129,90 128,105" stroke="#1c1c1c" stroke-width="4" stroke-linecap="round" />
+                        </svg>
+                    `,
+                    svgBack: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Wispy shaggy ends -->
+                            <path d="M75,46 C70,70 66,110 68,140 C72,150 128,150 132,140 C134,110 130,70 125,46 Z" fill="#1c1c1c" />
+                        </svg>
+                    `
+                },
+                {
+                    id: 'h_fullbang_twin',
+                    name: '키치 풀뱅 트윈 폰테일',
+                    lovely: 10, pure: 5, trendy: 9,
+                    svgFront: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Thick bangs -->
+                            <path d="M76,46 Q100,28 124,46 L124,51 Q100,50 76,51 Z" fill="#8d5b4c" />
+                            <!-- Left high ponytail front view -->
+                            <path d="M75,40 Q55,45 58,80" stroke="#8d5b4c" stroke-width="7" stroke-linecap="round" fill="none" />
+                            <!-- Right high ponytail front view -->
+                            <path d="M125,40 Q145,45 142,80" stroke="#8d5b4c" stroke-width="7" stroke-linecap="round" fill="none" />
+                            <!-- Mini ribbons on ties -->
+                            <circle cx="75" cy="40" r="3" fill="#ff1493" />
+                            <circle cx="125" cy="40" r="3" fill="#ff1493" />
+                        </svg>
+                    `,
+                    svgBack: `
+                        <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Split back base -->
+                            <path d="M76,42 C72,70 70,90 75,100 C78,100 85,90 90,42" fill="#8d5b4c" />
+                            <path d="M124,42 C128,70 130,90 125,100 C122,100 115,90 110,42" fill="#8d5b4c" />
                         </svg>
                     `
                 },
                 {
                     id: 'h_bob',
-                    name: '시크 레이어드 태슬컷',
-                    lovely: 4, pure: 7, trendy: 10,
+                    name: '시스루뱅 태슬 레이어드 단발',
+                    lovely: 7, pure: 8, trendy: 10,
                     svgFront: `
                         <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Clean structural layered cut bangs -->
-                            <path d="M77,50 C85,28 115,28 123,50 C128,65 125,75 125,95 Q100,75 75,95 C75,75 72,65 77,50 Z" fill="#111111" />
+                            <!-- Base bob frame -->
+                            <path d="M77,48 Q100,28 123,48 C128,65 125,75 125,95 Q100,82 75,95 C75,75 72,65 77,48 Z" fill="#111111" />
+                            <!-- Delicate see-through strands -->
+                            <path d="M94,44 Q95,50 94,51.5" stroke="#111111" stroke-width="1.8" />
+                            <path d="M100,43 Q100,51 100,52" stroke="#111111" stroke-width="1.8" />
+                            <path d="M106,44 Q105,50 106,51.5" stroke="#111111" stroke-width="1.8" />
+                            <!-- Sharp tassel sides -->
                             <path d="M75,85 L73,105" stroke="#111111" stroke-width="5" stroke-linecap="round" fill="none"/>
                             <path d="M125,85 L127,105" stroke="#111111" stroke-width="5" stroke-linecap="round" fill="none"/>
                         </svg>
                     `,
                     svgBack: `
                         <svg class="w-full h-full" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Tassel bob length back -->
                             <path d="M74,48 C70,70 68,90 70,110 C80,115 120,115 130,110 C132,90 130,70 126,48 Z" fill="#111111" />
                         </svg>
                     `
